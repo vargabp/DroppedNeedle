@@ -713,7 +713,12 @@ impl LimiterSet {
             limiters: RATES
                 .iter()
                 .map(|row| {
-                    let limiter = RateLimiter::from_row(row);
+                    use droppedneedle_kernel::config::local_lyrics;
+                    let limiter = if row.source == "lrclib" && local_lyrics::BASE.is_some() {
+                        RateLimiter::new(RatePolicy::new(*local_lyrics::RATE, 1))
+                    } else {
+                        RateLimiter::from_row(row)
+                    };
                     let limiter = match group_of(row.source) {
                         Some(group) => limiter.resting_with(group),
                         None => limiter,

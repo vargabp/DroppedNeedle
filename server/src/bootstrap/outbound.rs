@@ -158,7 +158,7 @@ impl Outbound {
             deezer_links: preview::DEEZER_LINKS_BASE.to_owned(),
             cover_art_archive: coverart::COVER_ART_ARCHIVE_BASE.to_owned(),
             discogs: discogs::API_BASE.to_owned(),
-            lrclib: lrclib::API_BASE.to_owned(),
+            lrclib: droppedneedle_kernel::config::local_lyrics::BASE.as_deref().unwrap_or(lrclib::API_BASE).to_owned(),
             github_releases: github::GITHUB_RELEASES_URL.to_owned(),
             github_api: github::API_BASE.to_owned(),
             github_codeload: github::CODELOAD_BASE.to_owned(),

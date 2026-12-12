@@ -468,7 +468,7 @@ fn lyrics_answer(
     let same = signature_matches(&candidate.track_name, &query.title)
         && signature_matches(&candidate.artist_name, &query.artist)
         && signature_matches(&candidate.album_name, &query.album)
-        && (candidate.duration_seconds - query.duration_seconds).abs() <= 2.0;
+        && (candidate.duration_seconds - query.duration_seconds).abs() <= *droppedneedle_kernel::config::local_lyrics::TOLERANCE;
     if !same || candidate.instrumental {
         return None;
     }

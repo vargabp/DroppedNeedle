@@ -647,3 +647,45 @@ mod tests {
         }
     }
 }
+
+/// Operator-supplied LRCLIB settings, read once for all provider clients.
+pub mod local_lyrics {
+    use std::sync::LazyLock;
+
+    fn mirror(raw: &str) -> Option<String> {
+        let url = reqwest::Url::parse(raw.trim()).ok()?;
+        let host = url.host_str()?.parse::<std::net::Ipv4Addr>().ok()?;
+        (host.is_private()
+            && matches!(url.scheme(), "http" | "https")
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none())
+        .then(|| url.to_string())
+    }
+
+    /// Only explicitly configured private IPv4 mirrors get local pacing.
+    pub static BASE: LazyLock<Option<String>> =
+        LazyLock::new(|| mirror(&std::env::var("LRCLIB_API_URL").unwrap_or_default()));
+
+    fn number(name: &str, fallback: f64) -> f64 {
+        std::env::var(name).ok().and_then(|s| s.parse::<f64>().ok())
+            .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(fallback)
+    }
+
+    /// Maximum allowed difference for an exact lyrics match.
+    pub static TOLERANCE: LazyLock<f64> =
+        LazyLock::new(|| number("LRCLIB_DURATION_TOLERANCE_SECONDS", 2.0));
+
+    /// Only applies when BASE is set.
+    pub static RATE: LazyLock<f64> =
+        LazyLock::new(|| number("LRCLIB_RATE_LIMIT", 1.0).clamp(0.01, 50.0));
+
+    #[test]
+    fn only_local_lyrics_mirrors() {
+        assert!(mirror("http://192.168.1.23:3300").is_some());
+        assert!(mirror("https://lrclib.net").is_none());
+        assert!(mirror("http://10.0.0.1@external.example").is_none());
+        assert!(mirror("file:///tmp/music").is_none());
+    }
+}
